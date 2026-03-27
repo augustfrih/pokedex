@@ -4,13 +4,14 @@ import (
 	"fmt"
 	"os"
 	"strings"
-	"pokeapi"
+
+	"github.com/augustfrih/pokedex/internal/pokeapi"
 )
 
 type cliCommand struct {
 	name        string
 	description string
-	callback    func() error
+	callback    func(*pokeapi.Config) error
 }
 
 func getCommands() map[string]cliCommand {
@@ -21,14 +22,19 @@ func getCommands() map[string]cliCommand {
 			callback:    commandExit,
 		},
 		"help": {
-			name: 			 "help",
+			name:        "help",
 			description: "Displays a help message",
-			callback:		 commandHelp,
+			callback:    commandHelp,
 		},
 		"map": {
-			name:				 "map",
+			name:        "map",
 			description: "Displays next 20 locations",
-			callback: 	 commandMap,
+			callback:    commandMap,
+		},
+		"mapb": {
+			name:        "mapb",
+			description: "Displays previous 20 locations",
+			callback:    commandMapb,
 		},
 	}
 }
@@ -42,13 +48,13 @@ func cleanInput(text string) []string {
 	return words
 }
 
-func commandExit() error {
+func commandExit(*pokeapi.Config) error {
 	fmt.Println("Closing the Pokedex... Goodbye!")
 	os.Exit(0)
 	return nil
 }
 
-func commandHelp() error {
+func commandHelp(*pokeapi.Config) error {
 	fmt.Println("Welcome to the Pokedex!")
 	fmt.Println("Usage:")
 	fmt.Println("")
@@ -58,8 +64,33 @@ func commandHelp() error {
 	return nil
 }
 
-func commandMap(config) error {
-	locations := getLocations(*config)
-	// TODO update next and previous conf
+func commandMap(config *pokeapi.Config) error {
+	locations, err := pokeapi.GetLocations(config.Next)
+	if err != nil {
+		return fmt.Errorf("GetLocations failed with error: %v", err)
+	}
+	for _, location := range locations {
+		fmt.Println(location)
+	}
+	err = pokeapi.GetLinks(config, config.Next)
+	return nil
+}
+
+func commandMapb(config *pokeapi.Config) error {
+	if config.Previous == "" {
+		fmt.Println("you're on the first page")
+		return nil
+	}
+	locations, err := pokeapi.GetLocations(config.Previous)
+	if err != nil {
+		return fmt.Errorf("GetLocations failed with error: %v", err)
+	}
+	for _, location := range locations {
+		fmt.Println(location)
+	}
+	err = pokeapi.GetLinks(config, config.Previous)
+	if err != nil {
+		return fmt.Errorf("GetLinks failed with error: %v", err)
+	}
 	return nil
 }

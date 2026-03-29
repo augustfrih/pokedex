@@ -11,7 +11,7 @@ import (
 type cliCommand struct {
 	name        string
 	description string
-	callback    func(*pokeapi.Config) error
+	callback    func(config *pokeapi.Config, args[]string) error
 }
 
 func getCommands() map[string]cliCommand {
@@ -36,6 +36,11 @@ func getCommands() map[string]cliCommand {
 			description: "Displays previous 20 locations",
 			callback:    commandMapb,
 		},
+		"explore": {
+			name:				 "explore",
+			description: "Displays a list of the pokemon located in an area",
+			callback:		 commandExplore,
+		},
 	}
 }
 
@@ -48,13 +53,25 @@ func cleanInput(text string) []string {
 	return words
 }
 
-func commandExit(*pokeapi.Config) error {
+func commandExit(config *pokeapi.Config, args[]string) error {
 	fmt.Println("Closing the Pokedex... Goodbye!")
 	os.Exit(0)
 	return nil
 }
 
-func commandHelp(*pokeapi.Config) error {
+func commandExplore(config *pokeapi.Config, args[]string) error {
+	url := "https://pokeapi.co/api/v2/location-area/" + args[1]
+	pokemon, err := pokeapi.GetPokemon(config, url)
+	if err != nil {
+		return fmt.Errorf("GetPokemon failed with error: %v", err)
+	}
+	for _, pokemon := range pokemon {
+		fmt.Println(pokemon)
+	}
+	return nil
+}
+
+func commandHelp(config *pokeapi.Config, args[]string) error {
 	fmt.Println("Welcome to the Pokedex!")
 	fmt.Println("Usage:")
 	fmt.Println("")
@@ -64,8 +81,8 @@ func commandHelp(*pokeapi.Config) error {
 	return nil
 }
 
-func commandMap(config *pokeapi.Config) error {
-	locations, err := pokeapi.GetLocations(config.Next)
+func commandMap(config *pokeapi.Config, args[]string) error {
+	locations, err := pokeapi.GetLocations(config, config.Next)
 	if err != nil {
 		return fmt.Errorf("GetLocations failed with error: %v", err)
 	}
@@ -76,12 +93,12 @@ func commandMap(config *pokeapi.Config) error {
 	return nil
 }
 
-func commandMapb(config *pokeapi.Config) error {
+func commandMapb(config *pokeapi.Config, args[]string) error {
 	if config.Previous == "" {
 		fmt.Println("you're on the first page")
 		return nil
 	}
-	locations, err := pokeapi.GetLocations(config.Previous)
+	locations, err := pokeapi.GetLocations(config, config.Previous)
 	if err != nil {
 		return fmt.Errorf("GetLocations failed with error: %v", err)
 	}
